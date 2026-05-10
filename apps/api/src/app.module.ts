@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ThrottlerModule } from '@nestjs/throttler';
 import * as redisStore from 'cache-manager-redis-store';
@@ -10,6 +9,7 @@ import { config } from './config/app.config';
 
 // Common modules
 import { LoggerModule } from './common/logger/logger.module';
+import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { RolesModule } from './modules/roles/roles.module';
@@ -29,10 +29,14 @@ import { AnnouncementsModule } from './modules/announcements/announcements.modul
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { ReportsModule } from './modules/reports/reports.module';
 
-// Database entities will be imported here
-import { User } from './modules/users/entities/user.entity';
-import { Role } from './modules/roles/entities/role.entity';
-import { School } from './modules/schools/entities/school.entity';
+// New TypeORM-based modules
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AcademicModule } from './modules/academic/academic.module';
+import { TeacherModule } from './modules/teacher/teacher.module';
+import { ExaminationModule } from './modules/examination/examination.module';
+import { LmsModule } from './modules/lms/lms.module';
+import { CommunicationModule } from './modules/communication/communication.module';
+import { HrModule } from './modules/hr/hr.module';
 
 @Module({
   imports: [
@@ -42,23 +46,20 @@ import { School } from './modules/schools/entities/school.entity';
       load: [config],
     }),
 
-    // Database
+    // Prisma ORM (Global)
+    PrismaModule,
+
+    // TypeORM for new modules
     TypeOrmModule.forRootAsync({
-      useFactory: (configService) => ({
+      useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.get('DATABASE_HOST', 'localhost'),
-        port: configService.get('DATABASE_PORT', 5432),
-        username: configService.get('DATABASE_USER', 'postgres'),
-        password: configService.get('DATABASE_PASSWORD', 'postgres'),
-        database: configService.get('DATABASE_NAME', 'sms_lms'),
-        entities: [
-          User,
-          Role,
-          School,
-          // Add all other entities here
-        ],
+        host: configService.get('DB_HOST', 'localhost'),
+        port: configService.get('DB_PORT', 5432),
+        username: configService.get('DB_USERNAME', 'postgres'),
+        password: configService.get('DB_PASSWORD', 'postgres'),
+        database: configService.get('DB_NAME', 'smslms_db'),
+        entities: [__dirname + '/modules/**/entities/*.entity{.ts,.js}'],
         synchronize: configService.get('NODE_ENV') === 'development',
-        logging: configService.get('NODE_ENV') === 'development',
       }),
       inject: [ConfigService],
     }),
@@ -119,6 +120,14 @@ import { School } from './modules/schools/entities/school.entity';
     AnnouncementsModule,
     NotificationsModule,
     ReportsModule,
+
+    // New TypeORM-based modules
+    AcademicModule,
+    TeacherModule,
+    ExaminationModule,
+    LmsModule,
+    CommunicationModule,
+    HrModule,
   ],
 })
 export class AppModule {}
